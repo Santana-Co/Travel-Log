@@ -1,6 +1,6 @@
 const storageKey = "travel-log-trips";
 const runtimeConfig = window.TravelLogConfig;
-if (!runtimeConfig?.supabaseUrl || !runtimeConfig?.supabasePublishableKey || !runtimeConfig?.distanceApiUrl) throw new Error("Travel Log environment configuration is missing.");
+if (!runtimeConfig?.supabaseUrl || !runtimeConfig?.supabasePublishableKey || !runtimeConfig?.distanceApiUrl) throw new Error("KayWise environment configuration is missing.");
 const { supabaseUrl, supabasePublishableKey, distanceApiUrl } = runtimeConfig;
 const appEnvironment = runtimeConfig.environment === "staging" ? "staging" : "production";
 const privacyVersion = "2026-08-20-ato-logbook";
@@ -303,11 +303,11 @@ async function ensurePrivacyAccepted() {
 async function ensureSchemaCompatible() {
   const { data, error } = await db.rpc("get_app_schema_version");
   if (error) {
-    return { compatible: false, message: "Travel Log could not verify that the database is ready. Check your connection and try again. Your saved records have not been changed." };
+    return { compatible: false, message: "KayWise could not verify that the database is ready. Check your connection and try again. Your saved records have not been changed." };
   }
   const currentVersion = Number(data);
   if (!Number.isInteger(currentVersion) || currentVersion < requiredSchemaVersion) {
-    return { compatible: false, message: "A required Travel Log database update has not finished yet. Please try again shortly. Your saved records have not been changed." };
+    return { compatible: false, message: "A required KayWise database update has not finished yet. Please try again shortly. Your saved records have not been changed." };
   }
   return { compatible: true };
 }
@@ -544,7 +544,7 @@ function exportCsv() {
     row.push(atoIncomeYear(trip.date), reportingPeriodLabel(reportFilters()), summary.unit === "AUD" && summary.estimate !== null ? summary.contributions.get(trip).toFixed(2) : "");
   });
   const csv = `\uFEFF${[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
-  downloadBlob("travel-log-report.csv", new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  downloadBlob("kaywise-report.csv", new Blob([csv], { type: "text/csv;charset=utf-8" }));
 }
 
 function openPrintableReport() {
@@ -556,7 +556,7 @@ function openPrintableReport() {
   payload.filters = reportFilters();
   sessionStorage.setItem("travel-log-print-report", JSON.stringify(payload));
   const reportWindow = window.open("report.html", "_blank");
-  if (!reportWindow) { sessionStorage.removeItem("travel-log-print-report"); alert("Allow pop-ups for Travel Log, then try Print / Save PDF again."); }
+  if (!reportWindow) { sessionStorage.removeItem("travel-log-print-report"); alert("Allow pop-ups for KayWise, then try Print / Save PDF again."); }
   else reportWindow.opener = null;
 }
 
@@ -918,7 +918,7 @@ $("#saved-location-list").addEventListener("click", async (event) => {
   if (error) return alert(`Location could not be removed: ${error.message}`);
   await loadSavedLocations();
 });
-$("#download-data").addEventListener("click", () => downloadJson(`travel-log-data-${localCalendarDate()}.json`, { exported_at: new Date().toISOString(), profile: { account_id: currentUser.id, name: currentProfile?.full_name || currentUser.user_metadata?.full_name || null, email: currentUser.email, account_created_at: currentUser.created_at, appearance_theme: currentProfile?.appearance_theme || "system", recording_mode: activeRecordingMode(), privacy_version: currentProfile?.privacy_version || null, privacy_accepted_at: currentProfile?.privacy_accepted_at || null }, saved_locations: savedLocations, vehicles, logbook_periods: logbookPeriods, logbook_income_years: annualOdometerRecords, trips }));
+$("#download-data").addEventListener("click", () => downloadJson(`kaywise-data-${localCalendarDate()}.json`, { exported_at: new Date().toISOString(), profile: { account_id: currentUser.id, name: currentProfile?.full_name || currentUser.user_metadata?.full_name || null, email: currentUser.email, account_created_at: currentUser.created_at, appearance_theme: currentProfile?.appearance_theme || "system", recording_mode: activeRecordingMode(), privacy_version: currentProfile?.privacy_version || null, privacy_accepted_at: currentProfile?.privacy_accepted_at || null }, saved_locations: savedLocations, vehicles, logbook_periods: logbookPeriods, logbook_income_years: annualOdometerRecords, trips }));
 $("#delete-account").addEventListener("click", async () => {
   const password = $("#delete-password").value;
   if (!password) return alert("Enter your current password to confirm account deletion.");

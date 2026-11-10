@@ -1,14 +1,14 @@
-# Travel Log
+# KayWise
 
-Travel Log is an Australian work-travel, compliance, and evidence web pilot. Signed-in users can record private trips, calculate or enter distance, maintain ATO-style kilometre/logbook records, filter totals, and export accountant-friendly data. It is not yet a commercially complete SaaS product.
+KayWise (formerly Travel Log) is an Australian work-travel, compliance, and evidence web pilot. Signed-in users can record private trips, calculate or enter distance, maintain ATO-style kilometre/logbook records, filter totals, and export accountant-friendly data. It is not yet a commercially complete SaaS product.
 
 ## Current status and architecture
 
 The responsive static application is deployed from `main` through GitHub Pages. Browser JavaScript talks directly to Supabase Auth, PostgREST, and RPCs; PostgreSQL constraints and RLS enforce tenant ownership. A protected Cloudflare Worker mediates route-distance requests to an external routing provider.
 
-Deployed application schema and browser minimum remain **5**. This Task #15 candidate targets schema/browser minimum **6** for saved vehicles; it is not deployed and must not merge before its database-first release gates. See the [vehicle release plan](docs/engineering/VEHICLE_PROFILES_RELEASE.md) and dated [project handover](docs/project/CURRENT_STATE.md). Startup accepts the minimum version or higher and fails safely on missing, invalid, errored, or older versions.
+Deployed application schema and browser minimum are **6**. The KayWise rebrand is a local release candidate for the same accounts and database. See the [domain deployment plan](docs/project/KAYWISE_DEPLOYMENT.md) and [current checkpoint](docs/project/CURRENT_STATE.md).
 
-Live staging tests have verified two-user tenant isolation across the five private application tables and relevant RPCs. Production schema drift, account deletion, and local calendar-date handling have been corrected and verified. A logical backup and disposable PostgreSQL restore validated application schema/data recovery, but full managed Supabase recovery remains **PARTIALLY VERIFIED**.
+Live staging tests have verified two-user tenant isolation across the six private application tables and relevant RPCs. Production schema drift, account deletion, and local calendar-date handling have been corrected and verified. A logical backup and disposable PostgreSQL restore validated application schema/data recovery, but full managed Supabase recovery remains **PARTIALLY VERIFIED**.
 
 ## Features
 
@@ -29,7 +29,7 @@ Choose **All dates**, an Australian **FY (1 July–30 June)**, or **Custom dates
 
 Dashboard, CSV and print share the same reporting calculations. CSV retains provenance/manual evidence and adds a contribution column that sums to the displayed monetary total after caps and rounding. Caps apply per car/year within the selected records, not as a statement of remaining annual entitlement. Work does not establish eligibility. Annual logbook estimates use supported full-year odometer records and their complete representative logbooks; partial-year or unrelated filters show an explanation instead of an allocated trip amount. Print includes the annual summary; CSV remains trip-level.
 
-**Download my data** remains the complete JSON account export, unaffected by reporting filters; the Task #15 candidate also includes saved vehicles, including archived ones. Filtered JSON reporting is future work. Task #14 reporting is deployed and complete.
+**Download my data** remains the complete JSON account export, unaffected by reporting filters; it includes saved vehicles, including archived ones. Filtered JSON reporting is future work. Task #14 reporting is deployed and complete.
 
 ## Repository map
 
