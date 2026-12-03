@@ -1,6 +1,6 @@
 # KayWise (Travel Log) — Current State
 
-Consolidated starting context, not a session log. Updated **10 November 2026** for Task #18 local release preparation. PR #24 merged as `f0b98b5f36a4946d8b4622a8b831ba47ebfb5994`; production and staging databases and the deployed frontend minimum are schema 6. Task #15 is COMPLETE; final production UI evidence is user-reported manual verification, not an automated browser run.
+Consolidated starting context, not a session log. Updated **4 December 2026** for local Task #22A reconciliation. PR #24 merged as `f0b98b5f36a4946d8b4622a8b831ba47ebfb5994`; production and staging databases and the deployed frontend minimum are schema 6. Task #15 is COMPLETE; final production UI evidence is user-reported manual verification, not an automated browser run.
 
 ## Current checkpoint
 
@@ -11,7 +11,9 @@ Consolidated starting context, not a session log. Updated **10 November 2026** f
 - Handover task **#13C** merged as PR #21; merged-main App checks, CodeQL and Pages passed.
 - **Task #15 — Reusable Vehicle Profiles: COMPLETE and deployed. Task #15A, #15B and #15C are COMPLETE.** Task #14 remains COMPLETE.
 - Task #16 readiness review completed with conditions for private beta. Task #17 is paused. The 3 November production inspection found confirmed-email signup enabled, built-in email delivery and no custom SMTP or send-email hook. External signup and recovery remain unverified.
-- Task #18 prepares KayWise branding locally. GitHub Pages still serves Travel Log production. The operator has registered `kaywise.site`. Cloudflare Pages production hosting, DNS delegation, Auth callbacks, Worker origin and transactional email require separate approval and verification. See the [deployment and rollback plan](KAYWISE_DEPLOYMENT.md).
+- **Phase 4 PARTIAL.** Task #21A deployed the approved cache-safe frontend as Pages deployment `d6872437-29c9-4d5c-a01c-d035dec8aba3`. Production deployment, static assets, cache headers and returning Mac Chrome startup passed. In Task #21B, the operator passed all 13 authenticated Windows checks, including KayWise's live round-trip editor and independent legacy GitHub Pages routing. The authenticated warm-cache check in the original Mac Chrome session is pending. TL-DEBT-028 and TL-DEBT-029 remain in progress. The production Worker runs version `6f76da3f-654f-4d3f-8316-2e17c6d63eb6` from the reviewed origin patch.
+- **Task #22A local reconciliation PASS.** The frontend branch `codex/kaywise-release-reconciliation` carries the committed cache-safe builder and tests. Both approved release archives reproduced byte-for-byte from pinned inputs. The Worker origin patch is verified locally on `codex/kaywise-origin-allowlist`. Topic pushes and PRs await separate approval and a Worker preview-target check. Phase 5 email work remains separate. [Task #22A handover](KAYWISE_DEPLOYMENT.md#task-22a--local-source-control-reconciliation)
+- **Domain strategy (17 November 2026).** The operator reports `kaywise.com.au` registered and active. VIPcontrol and registry WHOIS confirm the registration. It currently serves VentraIP parking over HTTP. Keep `kaywise.site` as the current deployment target with Cloudflare Active manually confirmed by the operator on 18 November. Recommend `kaywise.com.au` as the future Australian commercial primary, subject to a separately approved migration.
 - Task #15B: accepted manual deployed-frontend compatibility smoke plus normal authenticated synthetic trip CRUD/duplicate-equivalent compatibility and A/B vehicle ownership checks passed. Exact cleanup confirmed zero artifacts across Auth and all six application tables; the temporary local credential file was removed. Genuine user data was not modified. Recovery remains **PARTIALLY VERIFIED**; staging deployment safeguard [issue #20](https://github.com/Santana-Co/Travel-Log/issues/20) is separate operational work.
 
 ## Product and deployed capabilities
@@ -49,7 +51,7 @@ Startup calls `get_app_schema_version()`. The deployed browser accepts integer v
 
 ## Meaningful test baseline
 
-- Task #18 local rebrand candidate: 44 unit/static and 15 synthetic browser checks passed, including filenames, print title, trips, vehicles and FY reporting. A baseline comparison verified identical Auth handler code. Live email, new-domain routing and deployment verification await approval.
+- Task #18 local rebrand candidate: 44 unit/static and 15 synthetic browser checks passed, including filenames, print title, trips, vehicles and FY reporting. A baseline comparison verified identical Auth handler code. The Pages static deployment is verified. Task #21B records user-verified authenticated routing on both origins. Live transactional email remains unverified.
 
 - Task #15 candidate local gate: **44 unit/static passed**, **15 browser passed**, **44 disposable PostgreSQL migration/RLS assertions passed**; syntax, documentation links and diff checks passed. Subsequent accepted staging gate: **47/47 integration tests passed**. Task #15B's narrow production runner passed **83 assertions**, using exactly two normal authenticated synthetic users; admin credentials were restricted to provisioning/cleanup. Tests were not rerun for this documentation checkpoint.
 
