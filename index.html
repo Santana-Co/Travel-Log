@@ -107,6 +107,12 @@
             <label class="full-width">Starting location<input id="start-address" type="text" list="saved-addresses" minlength="3" maxlength="250" placeholder="e.g. 12 Smith Street, Brisbane" required /></label>
             <label class="full-width">Destination<input id="end-address" type="text" list="saved-addresses" minlength="3" maxlength="250" placeholder="e.g. Client office, Gold Coast" required /></label>
             <label id="distance-field" class="full-width"><span id="distance-field-label">One-way distance (km)</span><span class="distance-input"><input id="distance" type="number" min="0.1" max="100000" step="0.1" placeholder="Enter manually or calculate" required /><button type="button" id="calculate-distance" class="button secondary">Calculate route</button></span></label>
+            <label id="round-trip-field" class="checkbox full-width"><input id="round-trip" type="checkbox" /> This was a round trip</label>
+            <div class="recorded-distance full-width">
+              <span id="recorded-distance-label">Recorded total distance</span>
+              <output id="recorded-distance" for="distance round-trip odometer-start odometer-end" aria-labelledby="recorded-distance-label" aria-describedby="recorded-distance-help" aria-atomic="true">—</output>
+              <p id="recorded-distance-help" hidden></p>
+            </div>
             <div id="manual-distance-evidence" class="manual-distance-evidence full-width" hidden>
               <label>Why was this distance entered manually?<select id="manual-distance-reason"><option value="">Choose a reason</option><option value="route_unavailable">Route calculation unavailable</option><option value="actual_route_differed">Actual route differed</option><option value="employer_provided">Employer-provided distance</option><option value="copied_from_trip">Copied from another trip</option><option value="corrected_record">Corrected from another record</option><option value="other">Other</option></select></label>
               <label>Additional distance note (optional)<input id="manual-distance-note" type="text" maxlength="300" placeholder="Brief supporting context" /></label>
@@ -128,7 +134,6 @@
             <label id="odometer-start-field">Starting odometer (km)<input id="odometer-start" type="number" min="0" max="999999999" step="0.1" /></label>
             <label id="odometer-end-field">Ending odometer (km)<input id="odometer-end" type="number" min="0" max="999999999" step="0.1" /></label>
             <div class="full-width stops-field"><div class="stops-heading"><span>Stops on the way (optional)</span><button type="button" id="add-stop-button" class="text-button">+ Add stop</button></div><div id="stops-list" class="stops-list"></div></div>
-            <label id="round-trip-field" class="checkbox full-width"><input id="round-trip" type="checkbox" /> This was a round trip <span>(the total distance will be doubled)</span></label>
             <label class="full-width">Notes (optional)<textarea id="notes" rows="3" maxlength="2000" placeholder="Client meeting, site visit, project name…"></textarea></label>
           </div>
           <p id="claim-tip" class="route-tip">Add an employer rate to calculate a reimbursement, or leave it blank to keep a general travel record.</p>

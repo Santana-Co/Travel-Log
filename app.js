@@ -25,6 +25,7 @@ let currentUser = null;
 let currentProfile = null;
 let authMode = "signin";
 let privacyResolver = null;
+let tripFormRevision = 0;
 const { financialYearRange, reportingPeriodLabel, reportingSummary } = TravelLogLogic;
 const { validateVehicleProfile, vehicleSnapshot } = TravelLogLogic;
 const vehiclesDialog = $("#vehicles-dialog");
@@ -412,6 +413,27 @@ function updateTripModeTip() {
   else $("#claim-tip").textContent = "Add an employer rate to calculate a reimbursement, or leave it blank to keep a general travel record.";
 }
 
+function updateRecordedDistance() {
+  const distance = $("#distance");
+  const start = $("#odometer-start");
+  const end = $("#odometer-end");
+  const roundTrip = $("#round-trip").checked;
+  const usesOdometer = form.dataset.recordingMode === "ato_logbook" || [start, end].some((input) => input.value || input.validity.badInput);
+  const validOdometer = Number.isFinite(start.valueAsNumber) && Number.isFinite(end.valueAsNumber)
+    && start.valueAsNumber >= 0 && end.valueAsNumber > start.valueAsNumber && !end.validity.rangeOverflow;
+  const validDistance = Number.isFinite(distance.valueAsNumber) && distance.valueAsNumber > 0 && distance.valueAsNumber <= Number(distance.max);
+  const canShowTotal = usesOdometer ? validOdometer : validDistance;
+  const value = canShowTotal ? formatKm(totalDistance({ distance: distance.valueAsNumber, roundTrip, odometerStart: start.valueAsNumber, odometerEnd: end.valueAsNumber })) : "—";
+  const output = $("#recorded-distance");
+  if (output.value !== value) output.value = value;
+  const help = $("#recorded-distance-help");
+  const message = usesOdometer
+    ? (validOdometer ? "Based on the difference between the odometer readings." : "Enter both odometer readings, with the ending reading higher than the starting reading.")
+    : (roundTrip ? "The total doubles the one-way distance, assuming you retrace the outbound route including any stops." : "");
+  if (help.textContent !== message) help.textContent = message;
+  help.hidden = !message;
+}
+
 function configureTripMode(mode, trip) {
   const selected = normalizeRecordingMode(mode);
   form.dataset.recordingMode = selected;
@@ -426,6 +448,7 @@ function configureTripMode(mode, trip) {
   if (selected !== "general") $("#trip-more-details").open = true;
   updateTripModeTip();
   updateManualDistanceEvidence();
+  updateRecordedDistance();
 }
 
 function updateManualDistanceEvidence() {
@@ -643,6 +666,8 @@ async function addAnnualOdometerRecord() {
 }
 
 async function calculateDistance() {
+  const revision = tripFormRevision;
+  const isCurrentForm = () => dialog.open && revision === tripFormRevision;
   const start = $("#start-address").value.trim();
   const end = $("#end-address").value.trim();
   const stops = [...document.querySelectorAll(".stop-address")].map((input) => input.value.trim()).filter(Boolean);
@@ -652,11 +677,14 @@ async function calculateDistance() {
   setButtonBusy(button, true, "Calculating…");
   try {
     const { data: { session } } = await db.auth.getSession();
+    if (!isCurrentForm()) return;
     if (!session?.access_token) throw new Error("Your session has expired. Sign in again, then retry.");
     const response = await fetch(distanceApiUrl, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ start, stops, end }) });
     const data = await response.json();
+    if (!isCurrentForm()) return;
     if (!response.ok || typeof data.distanceKm !== "number") throw new Error(data.error || "Could not calculate this route.");
     $("#distance").value = data.distanceKm.toFixed(1);
+    updateRecordedDistance();
     if (normalizeRecordingMode(form.dataset.recordingMode) !== "ato_logbook") setDistanceSource("route_calculated");
     $("#distance").removeAttribute("aria-invalid");
     $("#route-tip").classList.remove("error");
@@ -664,12 +692,13 @@ async function calculateDistance() {
       ? "Route estimate calculated. Enter the journey's odometer readings; they determine the recorded distance."
       : "Distance calculated using the shared route service. Review it before saving.";
   } catch (error) {
+    if (!isCurrentForm()) return;
     const message = error.message || "Distance lookup failed. Check the addresses, then try again.";
     $("#route-tip").textContent = `Route could not be calculated. Check the locations or enter the one-way distance manually. ${message}`;
     $("#route-tip").classList.add("error");
     $("#distance").focus();
   }
-  finally { setButtonBusy(button, false); }
+  finally { if (isCurrentForm()) setButtonBusy(button, false); }
 }
 
 $("#auth-form").addEventListener("submit", async (event) => {
@@ -978,6 +1007,12 @@ $("#new-trip-button").addEventListener("click", () => openForm());
 $("#empty-add-button").addEventListener("click", () => openForm());
 $("#close-button").addEventListener("click", () => dialog.close());
 $("#cancel-button").addEventListener("click", () => dialog.close());
+dialog.addEventListener("close", () => { if (!dialog.open) form.reset(); });
+form.addEventListener("reset", () => {
+  tripFormRevision += 1;
+  setButtonBusy($("#calculate-distance"), false);
+  queueMicrotask(updateRecordedDistance);
+});
 $("#search").addEventListener("input", render);
 $("#filter-financial-year").addEventListener("change", () => {
   const selection = $("#filter-financial-year").value;
@@ -996,10 +1031,13 @@ $("#export-button").addEventListener("click", exportCsv);
 $("#print-report").addEventListener("click", openPrintableReport);
 $("#calculate-distance").addEventListener("click", calculateDistance);
 $("#add-stop-button").addEventListener("click", () => addStop());
+$("#round-trip").addEventListener("change", updateRecordedDistance);
+for (const id of ["#odometer-start", "#odometer-end"]) $(id).addEventListener("input", updateRecordedDistance);
 $("#distance").addEventListener("input", () => {
   if (normalizeRecordingMode(form.dataset.recordingMode) !== "ato_logbook") setDistanceSource("manual", $("#manual-distance-reason").value, $("#manual-distance-note").value);
   $("#route-tip").classList.remove("error");
   $("#route-tip").textContent = "Manual distance entered. Review the one-way kilometres before saving.";
+  updateRecordedDistance();
 });
 form.addEventListener("input", (event) => {
   if (["start-address", "end-address"].includes(event.target.id) || event.target.classList?.contains("stop-address")) {
