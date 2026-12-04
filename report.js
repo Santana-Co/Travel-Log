@@ -11,7 +11,7 @@ const escapeHtml = (value) => { const node = document.createElement("span"); nod
 if (!payloadText) {
   $("#report-content").hidden = true;
   $("#report-message").hidden = false;
-  $("#report-message").textContent = "This report has expired. Return to Travel Log and choose Print / Save PDF again.";
+  $("#report-message").textContent = "This report has expired. Return to KayWise and choose Print / Save PDF again.";
 } else {
   try {
     const report = JSON.parse(payloadText);
@@ -50,7 +50,7 @@ if (!payloadText) {
   } catch {
     $("#report-content").hidden = true;
     $("#report-message").hidden = false;
-    $("#report-message").textContent = "The report could not be prepared. Return to Travel Log and try again.";
+    $("#report-message").textContent = "The report could not be prepared. Return to KayWise and try again.";
   }
 }
 

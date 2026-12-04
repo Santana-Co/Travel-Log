@@ -1,6 +1,6 @@
-# Travel Log — Current State
+# KayWise (Travel Log) — Current State
 
-Consolidated starting context, not a session log. Updated **2 November 2026** after the user-confirmed Task #15C manual production smoke and cleanup. PR #24 merged as `f0b98b5f36a4946d8b4622a8b831ba47ebfb5994`; production and staging databases and the deployed frontend minimum are schema 6. Task #15 is COMPLETE; final production UI evidence is user-reported manual verification, not an automated browser run.
+Consolidated starting context, not a session log. Updated **4 December 2026** for local Task #22A reconciliation. PR #24 merged as `f0b98b5f36a4946d8b4622a8b831ba47ebfb5994`; production and staging databases and the deployed frontend minimum are schema 6. Task #15 is COMPLETE; final production UI evidence is user-reported manual verification, not an automated browser run.
 
 ## Current checkpoint
 
@@ -10,7 +10,10 @@ Consolidated starting context, not a session log. Updated **2 November 2026** af
 - Last merged material product PR: **#24**, merge `f0b98b5f36a4946d8b4622a8b831ba47ebfb5994`.
 - Handover task **#13C** merged as PR #21; merged-main App checks, CodeQL and Pages passed.
 - **Task #15 — Reusable Vehicle Profiles: COMPLETE and deployed. Task #15A, #15B and #15C are COMPLETE.** Task #14 remains COMPLETE.
-- Next action: await the user's choice and approval of the next Refine task. Task #16 has not started. Do not repeat completed release gates.
+- Task #16 readiness review completed with conditions for private beta. Task #17 is paused. The 3 November production inspection found confirmed-email signup enabled, built-in email delivery and no custom SMTP or send-email hook. External signup and recovery remain unverified.
+- **Phase 4 PARTIAL.** Task #21A deployed the approved cache-safe frontend as Pages deployment `d6872437-29c9-4d5c-a01c-d035dec8aba3`. Production deployment, static assets, cache headers and returning Mac Chrome startup passed. In Task #21B, the operator passed all 13 authenticated Windows checks, including KayWise's live round-trip editor and independent legacy GitHub Pages routing. The authenticated warm-cache check in the original Mac Chrome session is pending. TL-DEBT-028 and TL-DEBT-029 remain in progress. The production Worker runs version `6f76da3f-654f-4d3f-8316-2e17c6d63eb6` from the reviewed origin patch.
+- **Task #22A local reconciliation PASS.** The frontend branch `codex/kaywise-release-reconciliation` carries the committed cache-safe builder and tests. Both approved release archives reproduced byte-for-byte from pinned inputs. The Worker origin patch is verified locally on `codex/kaywise-origin-allowlist`. Topic pushes and PRs await separate approval and a Worker preview-target check. Phase 5 email work remains separate. [Task #22A handover](KAYWISE_DEPLOYMENT.md#task-22a--local-source-control-reconciliation)
+- **Domain strategy (17 November 2026).** The operator reports `kaywise.com.au` registered and active. VIPcontrol and registry WHOIS confirm the registration. It currently serves VentraIP parking over HTTP. Keep `kaywise.site` as the current deployment target with Cloudflare Active manually confirmed by the operator on 18 November. Recommend `kaywise.com.au` as the future Australian commercial primary, subject to a separately approved migration.
 - Task #15B: accepted manual deployed-frontend compatibility smoke plus normal authenticated synthetic trip CRUD/duplicate-equivalent compatibility and A/B vehicle ownership checks passed. Exact cleanup confirmed zero artifacts across Auth and all six application tables; the temporary local credential file was removed. Genuine user data was not modified. Recovery remains **PARTIALLY VERIFIED**; staging deployment safeguard [issue #20](https://github.com/Santana-Co/Travel-Log/issues/20) is separate operational work.
 
 ## Product and deployed capabilities
@@ -48,6 +51,8 @@ Startup calls `get_app_schema_version()`. The deployed browser accepts integer v
 
 ## Meaningful test baseline
 
+- Task #18 local rebrand candidate: 44 unit/static and 15 synthetic browser checks passed, including filenames, print title, trips, vehicles and FY reporting. A baseline comparison verified identical Auth handler code. The Pages static deployment is verified. Task #21B records user-verified authenticated routing on both origins. Live transactional email remains unverified.
+
 - Task #15 candidate local gate: **44 unit/static passed**, **15 browser passed**, **44 disposable PostgreSQL migration/RLS assertions passed**; syntax, documentation links and diff checks passed. Subsequent accepted staging gate: **47/47 integration tests passed**. Task #15B's narrow production runner passed **83 assertions**, using exactly two normal authenticated synthetic users; admin credentials were restricted to provisioning/cleanup. Tests were not rerun for this documentation checkpoint.
 
 - `npm test`: credential-free domain/date/classification/provenance/reporting rules, schema contracts, static assets, staging-build guards and syntax checks; deployed Task #14 baseline **40 passed**.
@@ -76,7 +81,7 @@ Task #15 implementation: saved-vehicle management and trip selection; manual ent
 
 Completed: first-trip simplification (#14 PR), trip clarity/evidence presentation (#15 PR), classification (Task #12 / PR #16), persisted provenance/manual evidence (Task #13 / PR #17), financial-year reporting (Task #14 / PR #23), reusable vehicles (Task #15 / PR #24). Task numbers and PR numbers are distinct.
 
-Task #15 is complete. No next feature or Task #16 is authorised or started. Later possibilities remain immutable corrections/audit history and focused onboarding/accessibility/mobile polish; none is authorised by Task #15.
+Task #15 is complete. Branding preparation does not reopen the release gates. Later possibilities remain immutable corrections/audit history and focused onboarding/accessibility/mobile polish; none is authorised by Task #15.
 
 Operational risks: **PARTIALLY VERIFIED** recovery (application restore exercised, complete managed Auth/Storage/Vault runtime not reproduced); staging Worker deployment guard [#20](https://github.com/Santana-Co/Travel-Log/issues/20); production Auth/signup diagnostics; missing central monitoring/health checks; incomplete rule-source/version metadata. Do not fold them into unrelated product work.
 

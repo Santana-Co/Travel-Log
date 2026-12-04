@@ -1,6 +1,6 @@
 const storageKey = "travel-log-trips";
 const runtimeConfig = window.TravelLogConfig;
-if (!runtimeConfig?.supabaseUrl || !runtimeConfig?.supabasePublishableKey || !runtimeConfig?.distanceApiUrl) throw new Error("Travel Log environment configuration is missing.");
+if (!runtimeConfig?.supabaseUrl || !runtimeConfig?.supabasePublishableKey || !runtimeConfig?.distanceApiUrl) throw new Error("KayWise environment configuration is missing.");
 const { supabaseUrl, supabasePublishableKey, distanceApiUrl } = runtimeConfig;
 const appEnvironment = runtimeConfig.environment === "staging" ? "staging" : "production";
 const privacyVersion = "2026-08-20-ato-logbook";
@@ -25,6 +25,7 @@ let currentUser = null;
 let currentProfile = null;
 let authMode = "signin";
 let privacyResolver = null;
+let tripFormRevision = 0;
 const { financialYearRange, reportingPeriodLabel, reportingSummary } = TravelLogLogic;
 const { validateVehicleProfile, vehicleSnapshot } = TravelLogLogic;
 const vehiclesDialog = $("#vehicles-dialog");
@@ -303,11 +304,11 @@ async function ensurePrivacyAccepted() {
 async function ensureSchemaCompatible() {
   const { data, error } = await db.rpc("get_app_schema_version");
   if (error) {
-    return { compatible: false, message: "Travel Log could not verify that the database is ready. Check your connection and try again. Your saved records have not been changed." };
+    return { compatible: false, message: "KayWise could not verify that the database is ready. Check your connection and try again. Your saved records have not been changed." };
   }
   const currentVersion = Number(data);
   if (!Number.isInteger(currentVersion) || currentVersion < requiredSchemaVersion) {
-    return { compatible: false, message: "A required Travel Log database update has not finished yet. Please try again shortly. Your saved records have not been changed." };
+    return { compatible: false, message: "A required KayWise database update has not finished yet. Please try again shortly. Your saved records have not been changed." };
   }
   return { compatible: true };
 }
@@ -412,6 +413,27 @@ function updateTripModeTip() {
   else $("#claim-tip").textContent = "Add an employer rate to calculate a reimbursement, or leave it blank to keep a general travel record.";
 }
 
+function updateRecordedDistance() {
+  const distance = $("#distance");
+  const start = $("#odometer-start");
+  const end = $("#odometer-end");
+  const roundTrip = $("#round-trip").checked;
+  const usesOdometer = form.dataset.recordingMode === "ato_logbook" || [start, end].some((input) => input.value || input.validity.badInput);
+  const validOdometer = Number.isFinite(start.valueAsNumber) && Number.isFinite(end.valueAsNumber)
+    && start.valueAsNumber >= 0 && end.valueAsNumber > start.valueAsNumber && !end.validity.rangeOverflow;
+  const validDistance = Number.isFinite(distance.valueAsNumber) && distance.valueAsNumber > 0 && distance.valueAsNumber <= Number(distance.max);
+  const canShowTotal = usesOdometer ? validOdometer : validDistance;
+  const value = canShowTotal ? formatKm(totalDistance({ distance: distance.valueAsNumber, roundTrip, odometerStart: start.valueAsNumber, odometerEnd: end.valueAsNumber })) : "—";
+  const output = $("#recorded-distance");
+  if (output.value !== value) output.value = value;
+  const help = $("#recorded-distance-help");
+  const message = usesOdometer
+    ? (validOdometer ? "Based on the difference between the odometer readings." : "Enter both odometer readings, with the ending reading higher than the starting reading.")
+    : (roundTrip ? "The total doubles the one-way distance, assuming you retrace the outbound route including any stops." : "");
+  if (help.textContent !== message) help.textContent = message;
+  help.hidden = !message;
+}
+
 function configureTripMode(mode, trip) {
   const selected = normalizeRecordingMode(mode);
   form.dataset.recordingMode = selected;
@@ -426,6 +448,7 @@ function configureTripMode(mode, trip) {
   if (selected !== "general") $("#trip-more-details").open = true;
   updateTripModeTip();
   updateManualDistanceEvidence();
+  updateRecordedDistance();
 }
 
 function updateManualDistanceEvidence() {
@@ -544,7 +567,7 @@ function exportCsv() {
     row.push(atoIncomeYear(trip.date), reportingPeriodLabel(reportFilters()), summary.unit === "AUD" && summary.estimate !== null ? summary.contributions.get(trip).toFixed(2) : "");
   });
   const csv = `\uFEFF${[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
-  downloadBlob("travel-log-report.csv", new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  downloadBlob("kaywise-report.csv", new Blob([csv], { type: "text/csv;charset=utf-8" }));
 }
 
 function openPrintableReport() {
@@ -556,7 +579,7 @@ function openPrintableReport() {
   payload.filters = reportFilters();
   sessionStorage.setItem("travel-log-print-report", JSON.stringify(payload));
   const reportWindow = window.open("report.html", "_blank");
-  if (!reportWindow) { sessionStorage.removeItem("travel-log-print-report"); alert("Allow pop-ups for Travel Log, then try Print / Save PDF again."); }
+  if (!reportWindow) { sessionStorage.removeItem("travel-log-print-report"); alert("Allow pop-ups for KayWise, then try Print / Save PDF again."); }
   else reportWindow.opener = null;
 }
 
@@ -643,6 +666,8 @@ async function addAnnualOdometerRecord() {
 }
 
 async function calculateDistance() {
+  const revision = tripFormRevision;
+  const isCurrentForm = () => dialog.open && revision === tripFormRevision;
   const start = $("#start-address").value.trim();
   const end = $("#end-address").value.trim();
   const stops = [...document.querySelectorAll(".stop-address")].map((input) => input.value.trim()).filter(Boolean);
@@ -652,11 +677,14 @@ async function calculateDistance() {
   setButtonBusy(button, true, "Calculating…");
   try {
     const { data: { session } } = await db.auth.getSession();
+    if (!isCurrentForm()) return;
     if (!session?.access_token) throw new Error("Your session has expired. Sign in again, then retry.");
     const response = await fetch(distanceApiUrl, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ start, stops, end }) });
     const data = await response.json();
+    if (!isCurrentForm()) return;
     if (!response.ok || typeof data.distanceKm !== "number") throw new Error(data.error || "Could not calculate this route.");
     $("#distance").value = data.distanceKm.toFixed(1);
+    updateRecordedDistance();
     if (normalizeRecordingMode(form.dataset.recordingMode) !== "ato_logbook") setDistanceSource("route_calculated");
     $("#distance").removeAttribute("aria-invalid");
     $("#route-tip").classList.remove("error");
@@ -664,12 +692,13 @@ async function calculateDistance() {
       ? "Route estimate calculated. Enter the journey's odometer readings; they determine the recorded distance."
       : "Distance calculated using the shared route service. Review it before saving.";
   } catch (error) {
+    if (!isCurrentForm()) return;
     const message = error.message || "Distance lookup failed. Check the addresses, then try again.";
     $("#route-tip").textContent = `Route could not be calculated. Check the locations or enter the one-way distance manually. ${message}`;
     $("#route-tip").classList.add("error");
     $("#distance").focus();
   }
-  finally { setButtonBusy(button, false); }
+  finally { if (isCurrentForm()) setButtonBusy(button, false); }
 }
 
 $("#auth-form").addEventListener("submit", async (event) => {
@@ -918,7 +947,7 @@ $("#saved-location-list").addEventListener("click", async (event) => {
   if (error) return alert(`Location could not be removed: ${error.message}`);
   await loadSavedLocations();
 });
-$("#download-data").addEventListener("click", () => downloadJson(`travel-log-data-${localCalendarDate()}.json`, { exported_at: new Date().toISOString(), profile: { account_id: currentUser.id, name: currentProfile?.full_name || currentUser.user_metadata?.full_name || null, email: currentUser.email, account_created_at: currentUser.created_at, appearance_theme: currentProfile?.appearance_theme || "system", recording_mode: activeRecordingMode(), privacy_version: currentProfile?.privacy_version || null, privacy_accepted_at: currentProfile?.privacy_accepted_at || null }, saved_locations: savedLocations, vehicles, logbook_periods: logbookPeriods, logbook_income_years: annualOdometerRecords, trips }));
+$("#download-data").addEventListener("click", () => downloadJson(`kaywise-data-${localCalendarDate()}.json`, { exported_at: new Date().toISOString(), profile: { account_id: currentUser.id, name: currentProfile?.full_name || currentUser.user_metadata?.full_name || null, email: currentUser.email, account_created_at: currentUser.created_at, appearance_theme: currentProfile?.appearance_theme || "system", recording_mode: activeRecordingMode(), privacy_version: currentProfile?.privacy_version || null, privacy_accepted_at: currentProfile?.privacy_accepted_at || null }, saved_locations: savedLocations, vehicles, logbook_periods: logbookPeriods, logbook_income_years: annualOdometerRecords, trips }));
 $("#delete-account").addEventListener("click", async () => {
   const password = $("#delete-password").value;
   if (!password) return alert("Enter your current password to confirm account deletion.");
@@ -978,6 +1007,12 @@ $("#new-trip-button").addEventListener("click", () => openForm());
 $("#empty-add-button").addEventListener("click", () => openForm());
 $("#close-button").addEventListener("click", () => dialog.close());
 $("#cancel-button").addEventListener("click", () => dialog.close());
+dialog.addEventListener("close", () => { if (!dialog.open) form.reset(); });
+form.addEventListener("reset", () => {
+  tripFormRevision += 1;
+  setButtonBusy($("#calculate-distance"), false);
+  queueMicrotask(updateRecordedDistance);
+});
 $("#search").addEventListener("input", render);
 $("#filter-financial-year").addEventListener("change", () => {
   const selection = $("#filter-financial-year").value;
@@ -996,10 +1031,13 @@ $("#export-button").addEventListener("click", exportCsv);
 $("#print-report").addEventListener("click", openPrintableReport);
 $("#calculate-distance").addEventListener("click", calculateDistance);
 $("#add-stop-button").addEventListener("click", () => addStop());
+$("#round-trip").addEventListener("change", updateRecordedDistance);
+for (const id of ["#odometer-start", "#odometer-end"]) $(id).addEventListener("input", updateRecordedDistance);
 $("#distance").addEventListener("input", () => {
   if (normalizeRecordingMode(form.dataset.recordingMode) !== "ato_logbook") setDistanceSource("manual", $("#manual-distance-reason").value, $("#manual-distance-note").value);
   $("#route-tip").classList.remove("error");
   $("#route-tip").textContent = "Manual distance entered. Review the one-way kilometres before saving.";
+  updateRecordedDistance();
 });
 form.addEventListener("input", (event) => {
   if (["start-address", "end-address"].includes(event.target.id) || event.target.classList?.contains("stop-address")) {
