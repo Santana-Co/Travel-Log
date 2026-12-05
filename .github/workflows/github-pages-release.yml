@@ -1,0 +1,71 @@
+name: Publish reviewed GitHub Pages artifact
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Publish the reviewed KayWise release or restore the legacy UI with retained assets
+        required: true
+        type: choice
+        options: [release, rollback]
+      manifest_sha256:
+        description: SHA-256 of the approved file manifest for the selected mode
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'Santana-Co/Travel-Log' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: 24
+      - name: Confirm the manual GitHub Pages settings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pages" |
+            jq -e '.build_type == "workflow" and .html_url == "https://santana-co.github.io/Travel-Log/"'
+      - name: Build and verify the reviewed static artifact
+        env:
+          MODE: ${{ inputs.mode }}
+          APPROVED_SHA256: ${{ inputs.manifest_sha256 }}
+        run: |
+          case "$MODE" in release|rollback) ;; *) exit 1 ;; esac
+          [[ "$APPROVED_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          output="$RUNNER_TEMP/github-pages"
+          bash scripts/build-github-pages.sh "$output"
+          printf '%s  %s\n' "$APPROVED_SHA256" "$output/$MODE.sha256" | sha256sum --check --strict
+          (cd "$output/$MODE" && sha256sum --check --strict "../$MODE.sha256")
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
+        with:
+          path: ${{ runner.temp }}/github-pages/${{ inputs.mode }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish the verified artifact
+        id: publish
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
