@@ -1,6 +1,10 @@
 # Travel Log — Release State
 
-Latest known operational baseline, updated **2 November 2026** after user-confirmed Task #15C manual production verification and cleanup. Schema-6 migration/backup/preservation and Task #15A staging results are accepted release evidence; those gates were not repeated. The deployed frontend is PR #24, merge `f0b98b5f36a4946d8b4622a8b831ba47ebfb5994`.
+Updated **4 December 2026** for Task #22A. Schema-6 migration/backup/preservation and Task #15A staging results remain accepted release evidence. Legacy GitHub Pages serves the Task #15 frontend from PR #24, merge `f0b98b5f36a4946d8b4622a8b831ba47ebfb5994`.
+
+**KayWise production.** Pages deployment `d6872437-29c9-4d5c-a01c-d035dec8aba3` serves the cache-safe archive with SHA-256 `2295d5e09fd7ef0b2b4414ffae956264e5053f2d94a81ef437a95ed06e43aace`. The active production distance Worker is `6f76da3f-654f-4d3f-8316-2e17c6d63eb6` at 100% and includes the exact KayWise origin. Task #21B recorded all 13 Windows checks as user-verified PASS, including legacy GitHub Pages routing. **Phase 4 remains PARTIAL** pending authenticated warm-cache verification in the original Mac Chrome session. The standard rollback target remains Pages deployment `c231e056-dac7-48b3-9a56-160780bed652`.
+
+**Source-control checkpoint.** A clean checkout at builder commit `c4b995d377f7c7b165ae6c4b95e374bc093ab5fb` reproduced both approved ZIPs. The Worker patch remains local at `78e3f788d92d054254bde7f14af8b8d4c540f7c7`. No remote changes were made. The current GitHub and Cloudflare publishing triggers, approved rollback artifacts and local PR plan are summarised in the [Task #22A handover](KAYWISE_DEPLOYMENT.md#task-22a--local-source-control-reconciliation).
 
 | Environment | Application schema | Browser minimum | Last verified status |
 |---|---|---|---|
@@ -9,7 +13,7 @@ Latest known operational baseline, updated **2 November 2026** after user-confir
 
 - Latest material frontend release: [PR #24](https://github.com/Santana-Co/Travel-Log/pull/24), merge **`f0b98b5f36a4946d8b4622a8b831ba47ebfb5994`**. Merged-main App checks, CodeQL, GitHub Pages and Cloudflare passed. Public deployed `app.js` matches merged main and requires schema 6. The user confirmed the final manual production smoke passed; no automated browser result is claimed. The documentation-checkpoint Pages overlap was resolved by a successful retry.
 - Production route/manual/duplication and historical unknown-source behaviour verified; exact synthetic account/owned-record cleanup completed. No active Task #13 release blocker.
-- Staging safeguard: [issue #20](https://github.com/Santana-Co/Travel-Log/issues/20), restrict Worker deployment to its designated branch/environment. Separate operational work; do not point staging at production as a workaround.
+- Staging safeguard: [issue #20](https://github.com/Santana-Co/Travel-Log/issues/20), the designated staging branch is now visible as `codex/staging-environment` in Cloudflare. Non-production Worker builds remain enabled. Confirm the preview version-upload target before publication.
 - Recovery: **PARTIALLY VERIFIED**. Application schema/data restored into disposable PostgreSQL 17; managed Supabase Auth, Storage, Vault and complete service recovery not reproduced. Restore-to-clean-database is preferred; no private backup locations belong here.
 
 ## Compatibility and release discipline

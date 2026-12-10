@@ -56,7 +56,7 @@ let index = fs.readFileSync(indexPath, "utf8");
 const configuredIndex = index.replace(/connect-src 'self' [^;]+;/, connectSources);
 if (configuredIndex === index) throw new Error("The staging Content Security Policy could not be configured.");
 index = configuredIndex;
-index = index.replace('<meta name="description" content="A simple work travel log." />', '<meta name="description" content="A simple work travel log." />\n    <meta name="robots" content="noindex, nofollow" />');
+index = index.replace("</head>", '<meta name="robots" content="noindex, nofollow" />\n  </head>');
 fs.writeFileSync(indexPath, index);
 
 const config = `window.TravelLogConfig = Object.freeze(${JSON.stringify(settings, null, 2)});\n`;

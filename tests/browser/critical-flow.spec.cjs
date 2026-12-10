@@ -27,6 +27,7 @@ test("authenticated trip CRUD and duplication use real browser orchestration", a
   page.on("console", (message) => { if (message.type() === "error") browserErrors.push(message.text()); });
 
   await page.goto("/");
+  await expect(page).toHaveTitle("KayWise");
   await expect(page.locator("#app-view")).toBeVisible();
   await expect(page.locator("#auth-view")).toBeHidden();
   await expect(page.locator("#compatibility-dialog")).not.toBeVisible();
@@ -229,6 +230,7 @@ test("CSV, account JSON, and printable reports represent Unclassified trips hone
   const csvDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV" }).click();
   const csv = await csvDownload;
+  expect(csv.suggestedFilename()).toBe("kaywise-report.csv");
   const csvText = await readFile(await csv.path(), "utf8");
   expect(csvText).toContain('"Classification"');
   expect(csvText).toContain('"unclassified"');
@@ -239,6 +241,7 @@ test("CSV, account JSON, and printable reports represent Unclassified trips hone
   const jsonDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download my data" }).click();
   const json = await jsonDownload;
+  expect(json.suggestedFilename()).toBe(`kaywise-data-${localDate}.json`);
   const accountExport = JSON.parse(await readFile(await json.path(), "utf8"));
   expect(accountExport.trips[0].classification).toBe("unclassified");
   expect(accountExport.trips[0].distanceSource).toBe("unknown");
@@ -248,6 +251,7 @@ test("CSV, account JSON, and printable reports represent Unclassified trips hone
   await page.getByRole("button", { name: "Print / Save PDF" }).click();
   const reportPage = await reportPagePromise;
   await reportPage.waitForLoadState();
+  await expect(reportPage).toHaveTitle("KayWise Report");
   await expect(reportPage.getByRole("columnheader", { name: "Trip type" })).toBeVisible();
   await expect(reportPage.getByRole("columnheader", { name: "Distance evidence" })).toBeVisible();
   await expect(reportPage.getByRole("cell", { name: "Unclassified" })).toBeVisible();
@@ -304,7 +308,7 @@ test("mode-specific required fields are revealed for an ATO logbook trip", async
 test("schema version 5 blocks application data loading", async ({ page }) => {
   await page.goto("/?schema=5");
   await expect(page.locator("#compatibility-dialog")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Travel Log needs a moment" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "KayWise needs a moment" })).toBeVisible();
   await expect(page.locator("#app-view")).toBeHidden();
   await expect(page.locator("#compatibility-message")).toContainText("database update has not finished");
   const reads = await page.evaluate(() => window.__travelLogFixture.reads);

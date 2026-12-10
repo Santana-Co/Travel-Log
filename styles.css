@@ -54,5 +54,9 @@ dialog { background:var(--card); border:0; border-radius:14px; box-shadow:0 25px
 .classification-options label { align-items:center; background:var(--subtle); border:1px solid var(--line); border-radius:8px; display:flex; flex:1; min-height:44px; padding:9px 12px; }
 .classification-options input { width:auto; }
 .field-help { color:var(--muted); font-size:.76rem; font-weight:500; line-height:1.4; margin:7px 0 0; }
+#round-trip-field { min-height:44px; }
+.recorded-distance { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px; padding:10px 12px; background:var(--subtle); border:1px solid var(--line); border-radius:8px; font-size:.85rem; font-weight:700; }
+.recorded-distance output { font-size:1rem; font-variant-numeric:tabular-nums; }
+.recorded-distance p { flex-basis:100%; margin:0; color:var(--muted); font-size:.8rem; font-weight:500; line-height:1.45; }
 @media (max-width:840px) { .filter-grid { grid-template-columns:1fr 1fr; } }
 @media (max-width:640px) { .filter-grid { grid-template-columns:1fr; } }
