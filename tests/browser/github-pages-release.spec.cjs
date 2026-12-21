@@ -11,7 +11,7 @@ const legacyRevision = "1408f8f6b1ab817e8c4ab3945578ff3b2f65399c";
 const legacyAssets = ["app.js", "config.js", "logic.js", "report.js", "theme.js", "styles.css", "report.css"];
 const pages = ["index.html", "ato-guide.html", "privacy.html", "report.html"];
 const mimeTypes = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
-const fixture = fs.readFileSync(path.join(__dirname, "supabase-fixture.js"), "utf8") + `
+const fixture = `window.__fixturePrivacyVersion = "2026-08-20-ato-logbook";\n` + fs.readFileSync(path.join(__dirname, "supabase-fixture.js"), "utf8") + `
   const originalFetch = window.fetch.bind(window);
   window.fetch = (url, options) => {
     const target = new URL(url, location.href);

@@ -3,7 +3,7 @@ const runtimeConfig = window.TravelLogConfig;
 if (!runtimeConfig?.supabaseUrl || !runtimeConfig?.supabasePublishableKey || !runtimeConfig?.distanceApiUrl) throw new Error("KayWise environment configuration is missing.");
 const { supabaseUrl, supabasePublishableKey, distanceApiUrl } = runtimeConfig;
 const appEnvironment = runtimeConfig.environment === "staging" ? "staging" : "production";
-const privacyVersion = "2026-08-20-ato-logbook";
+const privacyVersion = "2026-12-22-resend";
 const requiredSchemaVersion = 6;
 const db = window.supabase.createClient(supabaseUrl, supabasePublishableKey);
 const $ = (selector) => document.querySelector(selector);
