@@ -2,6 +2,10 @@
 
 Newest first. Significant completed work only, not a commit/session diary. Read only the relevant entry when history is needed; [CURRENT_STATE.md](CURRENT_STATE.md) is the consolidated handover and [RELEASE_STATE.md](RELEASE_STATE.md) is the operational snapshot.
 
+## Task #23 — Australian domain deployment COMPLETE (21 December 2026)
+
+`kaywise.com.au` is Active/SSL enabled on the existing cache-safe KayWise Pages deployment. Registry delegation, HTTPS, 18 assets/entry points, connected Chrome startup/console, all approved CORS origins and access rejection checks passed. The operator confirmed the exact two additive Supabase redirect URLs and all three authenticated unsaved routing checks PASS, with no trip records saved. Worker version `b79785fd-8098-4b02-8f7b-91ac1e7ab13b` is the accepted configuration deployment. Existing `.site` and GitHub Pages remain available. SMTP and the commercial canonical-domain redirect decision remain separate. Pages actions v5 upgrades in PRs #33 and #32 also merged with green merged-main CI; no production publishing workflow was dispatched for maintenance. [Deployment handover](KAYWISE_DEPLOYMENT.md#task-23--complete-21-december-2026-aest).
+
 ## Task #15 — Reusable Vehicle Profiles COMPLETE (2 November 2026)
 
 Task #15A/#15B/#15C are complete. PR #24 merged as `f0b98b5f36a4946d8b4622a8b831ba47ebfb5994`; production/staging schema and deployed frontend minimum are 6. App checks, CodeQL and Pages passed; the checkpoint Pages overlap was resolved. The user confirmed all 12 final manual production checks PASS, including vehicle/trip snapshot semantics, historical behaviour, classification/provenance, FY/ATO, CSV/print/JSON and mobile. Cleanup COMPLETE and no remaining test records were user-confirmed, with no unusual behaviour or edits to genuine historical trips. This manual evidence complements Task #15B's independently verified exact cleanup; no new production query or automated browser run was performed for closure. Temporary Auth credentials remain absent. Recovery remains PARTIALLY VERIFIED. Task #16 not started.

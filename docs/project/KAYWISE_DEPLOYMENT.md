@@ -2,6 +2,91 @@
 
 Prepared 10 November 2026. The release candidate changes the app name and download filenames. The operator owns `kaywise.site`. Production accounts, trip IDs, schema 6, Auth handlers and data formats use the existing backend. Task #17 external email verification is paused. All service changes below require separate approval.
 
+## Task #23 — COMPLETE (21 December 2026 AEST)
+
+The Australian apex is Active / SSL enabled on the existing `kaywise` Pages project, deployment `d6872437-29c9-4d5c-a01c-d035dec8aba3`. Registry delegation, public HTTPS, all 18 entry points/assets, retained cache policy and startup/console checks passed. The approved apex CNAME is proxied to `kaywise.pages.dev`; www remains DNS-only parking and DMARC is intact. Both prior application origins remain available. No DNSSEC DS was introduced.
+
+Production distance Worker `b79785fd-8098-4b02-8f7b-91ac1e7ab13b` serves 100% traffic with the exact Australian origin added through `ALLOWED_ORIGINS`; secret and other bindings remain intact. Independent CORS and unauthenticated rejection checks passed for all three approved origins and an unauthorized control. The operator manually confirmed both exact new Auth redirects were added, preserving the Site URL and existing entries.
+
+**Final authenticated routing acceptance — USER-VERIFIED PASS.** The operator confirmed normal authenticated routing from `https://kaywise.com.au/`, `https://kaywise.site/` and `https://santana-co.github.io/Travel-Log/` using the unsaved Brisbane City–Surfers Paradise test, and confirmed no trips were saved. Connected browser startup and console evidence passed separately; its authenticated sessions were unavailable, so the final route results are operator-reported. No further production changes were made for closure, no rollback was needed, and no production trip records were modified. This completes Task #23's domain, Auth/origin configuration and routing acceptance scope. SMTP/ordinary external signup and recovery, commercial canonical redirects and www binding require separate approval. Recovery classification remains PARTIALLY VERIFIED.
+
+## Task #23 — Australian apex bound to Pages (21 December 2026 AEST)
+
+**Binding PASS; browser acceptance PARTIAL.** Cloudflare domain overview confirmed Active; both registry servers delegated to `raina.ns.cloudflare.com` and `vin.ns.cloudflare.com` with no DS. The fresh DNS preflight matched the approved parking inventory. Existing Pages project `kaywise` served production deployment `d6872437-29c9-4d5c-a01c-d035dec8aba3` before binding; `kaywise.site`, `kaywise.pages.dev` and legacy GitHub Pages returned HTTP 200 with trusted TLS. The approved Pages workflow replaced only the Australian apex A record. Final custom-domain rows show both `kaywise.com.au` and `kaywise.site` **Active / SSL enabled**.
+
+| Record | Value | TTL | Proxy |
+|---|---|---|---|
+| Apex CNAME | `kaywise.pages.dev` | Auto | Proxied |
+| www A | `103.42.108.46` | 7200 s | DNS only |
+| _dmarc TXT | `v=DMARC1; p=none;` | 3600 s | DNS only |
+
+Both authoritative servers and public resolvers return Cloudflare apex IPv4 addresses (no parking IP at apex), unchanged www and DMARC. Public HTTPS returned HTTP 200 with verified TLS and the Australian site served all four HTML entry points and 14 local JS/CSS assets; all seven fingerprinted assets matched their own SHA-256 and all 14 assets were byte-identical to `kaywise.pages.dev`. HTML titles, resource references, original SDK integrity and CSP matched; Cloudflare injected its Web Analytics beacon and privacy email decoding. HTML revalidates (`no-cache`), fingerprinted files are immutable for one year and legacy aliases have max-age 14400. Existing hosts remained HTTP 200. Chrome on the Mac continued to return `ERR_SSL_PROTOCOL_ERROR` on ordinary navigation even after dashboard SSL activation; the cause is unconfirmed and propagation or local DNS/cache may be involved. No browser initialization or console acceptance is claimed. A later ordinary Chrome navigation on 21 December still returned `ERR_SSL_PROTOCOL_ERROR`. macOS system DNS and public DNS both resolved Cloudflare IPv4 addresses. Trusted IPv4 HTTPS returned HTTP 200; the Mac IPv6 connection failed before TLS. A focused follow-up at 08:37 AEST verified trusted TLS 1.2 and 1.3 negotiation and HTTP/2 ALPN on both Australian IPv4 edge addresses (certificate valid to 18 February 2027), with IPv4 HTTP 200. The established `kaywise.site` also fails IPv6 connection from the Mac, but a new Chrome tab loads its normal sign-in screen. Both domains publish HTTPS service records. The Australian Chrome tab still fails TLS before application startup; Chrome's internal DNS diagnostic page cannot be accessed through the browser automation policy. The Chrome-specific cause remains unconfirmed; check its local DNS cache and ordinary navigation privately before Auth/Worker planning. No rollback was triggered because public HTTPS and assets passed and the new Pages binding is active.
+
+No application deploy, Worker, Supabase, SMTP, www, other DNS or production data changes were made. Recovery if separately needed: detach only `kaywise.com.au`, remove its Pages CNAME and restore the saved apex A `103.42.108.46`, DNS only, TTL 7200 s. Confirm both current frontends. Auth redirects, Worker origin allow-list and authenticated routing require separate approval after static/browser acceptance. [Approved binding plan](https://chatgpt.com/space/page_6677bdf9ea1081918acf8b80d3905236).
+
+## Task #23 — Auth redirects and Chrome startup follow-up
+
+The operator confirmed manually adding exactly `https://kaywise.com.au/` and `https://kaywise.com.au/index.html` to production Supabase Auth, preserving the Site URL and all existing entries. This is user-reported; the connected dashboard is still signed out, so no independent settings read is claimed. A fresh connected Mac Chrome tab now independently rendered the Australian KayWise sign-in page over HTTPS. Captured console warnings/errors were empty. This resolves the previously observed Chrome TLS startup failure, without further production settings changes. All three connected application tabs are signed out; private user sign-in is required for the remaining authenticated unsaved routing verification. No trip or profile writes occurred.
+
+## Task #23 — Australian Worker origin enabled (21 December 2026 AEST)
+
+**Worker configuration and security preflight PASS; Auth redirects and authenticated application acceptance PENDING.** The operator accepted manual Chrome startup and console results and approved the additive configuration. Supabase dashboard sign-in was unavailable in the connected session, so the independently authorized Worker part was completed first. No Supabase change was applied.
+
+Production `travel-log-distance-api` had known-good version `cca224ca-1290-4597-bddf-732bbb9581be` at 100%. The runtime settings contained the routing secret and Supabase variables, with no origin variable. One plain-text production variable `ALLOWED_ORIGINS=https://kaywise.com.au` was added using the official dashboard deployment workflow; previews/staging were not selected. The new Dashboard version `b79785fd-8098-4b02-8f7b-91ac1e7ab13b` was Ready at 100% traffic on 21 December 2026 06:17:38 UTC. The old version remains available for rollback. Routing secret remained encrypted, both Supabase variable names and the existing rate-limiter binding remained, and the production Git branch and `npx wrangler deploy --keep-vars` command were unchanged. No repo source change or Git release occurred.
+
+| Origin | OPTIONS | Unauthenticated POST |
+|---|---|---|
+| `https://kaywise.com.au` | 200, matching allow-origin | 401, matching allow-origin |
+| `https://kaywise.site` | 200, matching allow-origin | 401, matching allow-origin |
+| `https://santana-co.github.io` | 200, matching allow-origin | 401, matching allow-origin |
+| Unauthorized test origin | 403, no allow-origin | 403, no allow-origin |
+
+All responses varied by Origin. No trip or database data was modified. Supabase's connected dashboard stayed on Sign in after reload; both existing app tabs are signed out. Complete private Supabase dashboard sign-in before snapshotting and applying only the authorized redirect additions. Then authenticate normally on all three sites for unsaved routing checks, console, profile/trip and report acceptance. No rollback needed on completed security checks. If a verified regression emerges, restore the previous Worker version and verify original routes. SMTP, Pages, DNS, staging and data remained unchanged.
+
+## Task #23 — Australian Auth and distance Worker proposal (historical approval gate)
+
+The operator confirmed Australian Chrome startup and an ordinary reload PASS, with no application console errors, after clearing its local DNS cache. The separate connected automation-controlled browser still returned `ERR_SSL_PROTOCOL_ERROR`; the operator explicitly accepted the manual gate and authorized the additive Auth and Worker changes. Authenticated routing remains pending. The Supabase dashboard requires private sign-in before snapshotting or applying redirects.
+
+Current read-only Worker evidence: remote `main` is `cccb77ed39c1cb54534872103407bca525b04a52`, matching the active dashboard build at version `cca224ca-1290-4597-bddf-732bbb9581be` with 100% traffic. The reviewed implementation accepts exact entries from the optional `ALLOWED_ORIGINS` runtime variable as well as the existing hard-coded KayWise and GitHub origins. Production currently has only the routing secret and Supabase variables, with no `ALLOWED_ORIGINS` or `ALLOWED_ORIGIN_SUFFIXES`. The Git production command remains `npx wrangler deploy --keep-vars` on `main`. Live OPTIONS returned 403 without allow-origin for `https://kaywise.com.au` and an unauthorized origin, and 200 with matching exact allow-origin for `https://kaywise.site` and `https://santana-co.github.io`.
+
+Proposed controlled execution, independently approved:
+
+1. Verify ordinary browser startup without fatal errors. Snapshot exact current production Supabase Site URL and redirects privately, plus Worker version/traffic, Git deploy command, bindings and staging isolation. Confirm production project identity. The Auth dashboard session is not currently authenticated for independent redirect-list inspection.
+2. In production Supabase Auth URL Configuration append `https://kaywise.com.au/` and `https://kaywise.com.au/index.html` if absent. Preserve every existing redirect and the existing Site URL. Existing app signup, recovery and email change handlers strip fragment/query from the actual page URL. Reopen the settings to verify the additions. No SMTP, email-confirmation, rate-limit, RLS or data change.
+3. Use the existing Worker configuration mechanism: add the plain-text production variable `ALLOWED_ORIGINS` with exact value `https://kaywise.com.au` if absent; if there is an unexpected existing value, inspect and preserve it before deciding. The existing hard-coded origins remain accepted. Review the configuration-only version/deployment and its retained bindings/secret types before activating it. Keep suffixes absent, staging and production build settings unchanged. No source code or new PR required unless new evidence contradicts this mechanism. Because runtime variables are versioned, live activation requires explicit approval; preserve `--keep-vars` for future Git builds.
+4. Verify OPTIONS for the three approved origins (200 plus exact CORS response) and an unauthorized origin (403), and unauthenticated protected requests (401 on permitted origins). Sign in privately with an existing authorized account on the Australian domain, confirm existing profile/trips with schema 6 and no modal, perform an unsaved public route calculation and round-trip toggle, cancel, open report, check console and logout. Verify the two existing origins' normal authenticated routing independently. No trip saves or email triggers. Confirmation and recovery delivery remain a separate Task #17/SMTP gate.
+5. On regression, restore recorded known-good Worker version and 100% traffic, and remove only the Australian redirect additions if needed. Recheck previous origins. Preserve DNS, Pages deployment, staging, secrets, production data, www and the existing Site URL. No commercial redirects or email setup under this scope.
+
+Sources: [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls), [Cloudflare Wrangler configuration](https://developers.cloudflare.com/workers/wrangler/configuration/). No production settings changed when preparing this plan.
+
+## Task #23 — Australian domain activation check (20 December 2026 AEST)
+
+**SAVED AT REGISTRAR — propagation and activation pending.** The authenticated Cloudflare dashboard shows the Free zone waiting for the registrar to propagate nameservers. Its assigned pair remains `raina.ns.cloudflare.com` and `vin.ns.cloudflare.com`. The dashboard and both assigned authoritative servers confirm the following approved parking records:
+
+| Name | Type | Value | TTL | Proxy |
+|---|---|---|---|---|
+| Apex | A | `103.42.108.46` | 7200 s | DNS only |
+| www | A | `103.42.108.46` | 7200 s | DNS only |
+| _dmarc | TXT | `v=DMARC1; p=none;` | 3600 s | DNS only |
+
+The `a.au` and `q.au` registry servers still return `ns1.nameserver.net.au`, `ns2.nameserver.net.au` and `ns3.nameserver.net.au`; both return no DS record. Public resolvers 1.1.1.1 and 8.8.8.8 still return the parking IP and the same DMARC value with the previous 14400-second TTLs. Cloudflare's lower TTLs are intentional and approved. Authenticated VIPcontrol initially confirmed DNS Hosting was still selected. After separate approval, the complete six-record VentraIP inventory and SOA were saved in a restrictive-permission private local snapshot. The registrar disclosed that its hosted records become inactive and are removed after 72 hours. With equivalent Cloudflare parking records and no DS confirmed, the approved custom pair was submitted. VIPcontrol displayed **Successfully updated DNS configuration** and lists exclusively `raina.ns.cloudflare.com` and `vin.ns.cloudflare.com` as CURRENT CONFIGURATION. Immediately after submission, both registry servers still returned the original VentraIP nameservers and no DS; both Cloudflare servers and public resolvers still returned the expected parking IP and DMARC value. Cloudflare still reports waiting for the registrar. **Delegation saved; registry propagation and Cloudflare activation pending.** Wait for registry delegation and verify Cloudflare Active before asking for separate Pages binding approval. No Pages, Worker, Supabase, SMTP, other DNS record or production record changes were made.
+
+**Registry follow-up:** Both `a.au` and `q.au` now delegate exclusively to the approved Cloudflare pair and still return no DS. Both Cloudflare authoritative servers return the approved A and DMARC values and TTLs; public DNS still returns the same parking values with cached previous TTLs. Cloudflare remains pending and its nameserver verification request was accepted with an instruction to wait a few hours. Registry delegation is verified; wait for the Active badge before preparing the Pages binding.
+
+## GitHub Pages action maintenance — COMPLETE (20 December 2026 AEST)
+
+[PR #33](https://github.com/Santana-Co/Travel-Log/pull/33) upgraded `actions/upload-pages-artifact` to v5.0.0 and merged as `243468cc9196347e4e9b6ecee8be0804fa18ddef`. [PR #32](https://github.com/Santana-Co/Travel-Log/pull/32) upgraded `actions/deploy-pages` to v5.0.1 and merged as `f329ea216519e3d155f26873c2117427b8ae7e57` after Dependabot rebased it onto the PR #33 merge (head `13a0056490b493c102b4e5acc68a4de1ae70acc1`). Both PRs changed only the pinned action version in the Pages workflow; all four PR checks and both merged-main App checks and CodeQL runs passed. The release workflow remains manual-only. No production release was dispatched; the accepted Task #22J deployment and approved release/rollback manifest hashes remain the release reference.
+
+## Task #22J — GitHub Pages production acceptance PASS, 17 December 2026 AEST
+
+The approved release is live on successful deployment `8453259077`. Both reviewed commits are preserved in `main` by the PR #27 and #28 merges. Merged-main App checks and CodeQL passed. Pages uses GitHub Actions. The only release workflow run is complete. Both manifests verified again, and all 21 live files match the release manifest, including the legacy asset paths. This follow-up reused the successful deployment. [Release run](https://github.com/Santana-Co/Travel-Log/actions/runs/48640536014)
+
+An ordinary reload of the original Chrome tab with cache enabled displayed KayWise and revalidated the five fingerprinted homepage assets with HTTP 304. The earlier authenticated release reload is recorded below. After signing in again, the operator left the original tab open for the remaining checks. The signed-in dashboard displayed existing trips.
+
+Brisbane City to Surfers Paradise returned HTTP 200 for both the routing request and preflight. The editor showed 77.6 km one-way, 155.2 km with Round Trip enabled, and 77.6 km after disabling it. The draft was cancelled. The KayWise Report rendered from existing trip data and opened a four-page Chrome print preview, which was cancelled. The ATO guide opened and Back returned to the signed-in dashboard. The same Chrome extension console messages appeared before and after the smoke test. No new KayWise errors or mixed-version asset failures were observed.
+
+Deployment `8453259077` remains in service. No rollback was needed. This follow-up made no trip, Cloudflare Pages, Worker, Supabase, DNS or SMTP changes. Task #23 is tracked separately.
+
 ## Task #22A — Local source-control reconciliation
 
 **Local reconciliation PASS. Phase 4 PARTIAL.** The active KayWise Pages deployment is `d6872437-29c9-4d5c-a01c-d035dec8aba3`. The active production Worker has 100% of traffic on `6f76da3f-654f-4d3f-8316-2e17c6d63eb6`. The remaining release acceptance is the authenticated warm-cache test in the original Mac Chrome session. No deployment or rollback was triggered in Task #22A.
