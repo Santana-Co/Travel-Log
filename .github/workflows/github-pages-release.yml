@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Publish the reviewed KayWise release or restore the legacy UI with retained assets
+        description: Publish the reviewed KayWise release or restore the previous KayWise release with retained assets
         required: true
         type: choice
         options: [release, rollback]

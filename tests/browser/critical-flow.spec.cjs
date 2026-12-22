@@ -305,6 +305,22 @@ test("mode-specific required fields are revealed for an ATO logbook trip", async
   expect(page.externalRequests).toEqual([]);
 });
 
+test("a previous privacy acknowledgement requires review of the new email provider notice", async ({ page }) => {
+  await page.goto("/?privacy=2026-08-20-ato-logbook");
+  const dialog = page.getByRole("dialog", { name: "Please review our pilot notice" });
+  await expect(dialog).toBeVisible();
+  const before = await page.evaluate(() => window.__travelLogFixture.reads);
+  expect(before.trips || 0).toBe(0);
+  expect(await page.evaluate(() => window.__travelLogFixture.acceptedPrivacyVersion)).toBeUndefined();
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "Accept and continue" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#app-view")).toBeVisible();
+  await expect(page.getByText("Synthetic Depot", { exact: false }).first()).toBeVisible();
+  expect(await page.evaluate(() => window.__travelLogFixture.acceptedPrivacyVersion)).toBe("2026-12-22-resend");
+  expect(page.externalRequests).toEqual([]);
+});
+
 test("schema version 5 blocks application data loading", async ({ page }) => {
   await page.goto("/?schema=5");
   await expect(page.locator("#compatibility-dialog")).toBeVisible();

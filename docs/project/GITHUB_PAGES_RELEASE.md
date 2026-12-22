@@ -1,56 +1,73 @@
-# Legacy GitHub Pages release and rollback
+# Cache-safe KayWise privacy notice release and rollback
 
-GitHub Pages currently publishes the root of `main` at `https://santana-co.github.io/Travel-Log/`. That path gives HTML, JavaScript and CSS independently cached lifetimes. During local replay of its 600-second policy, the newly fetched HTML included the round-trip total while the older cached `app.js` left it blank. The production cutover remains gated until the GitHub Actions publishing source is explicitly selected.
+GitHub Pages publishes at `https://santana-co.github.io/Travel-Log/` through the manual GitHub Actions workflow. Cloudflare Pages serves `kaywise.site` and `kaywise.com.au`. The following candidate is prepared locally; publication and SMTP activation require separate approval.
 
-## Reproduce the first cutover artifacts
+## Release acceptance criteria
 
-Run from a checkout with full Git history:
+- Both currently deployed file inventories reproduce exactly before building the candidate.
+- Release and rollback retain every deployed legacy JS/CSS alias and fingerprint with identical bytes. All four entry pages remain available under their existing paths.
+- The new privacy acknowledgement `2026-12-22-resend` opens its exact content-addressed notice even with an older canonical notice cached. Both notice URLs remain available under rollback.
+- The previous KayWise notice and UI are restored in rollback; the previous acknowledgement may be requested again. Verify ordinary reloads, synthetic authenticated startup, unsaved routing and reports at both the root and `/Travel-Log/`.
+- Neither host is published until the candidate is reviewed. Keep SMTP inactive until both production hosts serve the new notice and the approved acceptance checks pass.
+
+## Reproduce the coordinated artifacts
 
 ```sh
 output="$(mktemp -d)"
-bash scripts/build-github-pages.sh "$output/pages"
+bash scripts/build-github-pages.sh "$output/github"
+bash scripts/build-github-pages.sh "$output/cloudflare" --cloudflare
 ```
 
-The wrapper uses the existing release builder and two exact source revisions:
+The pinned reviewed privacy source is `b27b87e7f526c8c27559bbe0626c68b8ea22bcf3`. The previous KayWise source is `78fad7a5affa1677b3fe02fea689daae5eeed0de`. The known deployment baselines are GitHub Pages `8453259077` and Cloudflare Pages `d6872437-29c9-4d5c-a01c-d035dec8aba3`. The original aliases are pinned separately for each host. The wrapper checks source ancestry, committed frontend equivalence and the exact previous manifest. It retains previous fingerprints and generates two fingerprinted notice pages (release and rollback), binding all index-page privacy links to the correct notice. Cloudflare receives cache headers for immutable references; GitHub Pages controls its own response headers.
 
-- Legacy GitHub Pages deployment `7489986142`, revision `1408f8f6b1ab817e8c4ab3945578ff3b2f65399c`.
-- Reviewed KayWise frontend PR #27 head `78fad7a5affa1677b3fe02fea689daae5eeed0de`.
+| Host | Mode | Files | Manifest SHA-256 |
+|---|---|---:|---|
+| GitHub | previous | 21 | `24c13f7c2a362e692f1be38fc369831f1b0f09ceec6aba8ceac651e8653f8b31` |
+| GitHub | release | 24 | `fa7430497d5872d57da18c64fa65b452f2d2a9a47540d4c8f523fd9ad7d743c9` |
+| GitHub | rollback | 24 | `297a44b847a586ba58fd3a3c019cb981b6875b88678ba63b4d6c56a73a0e0b7a` |
+| Cloudflare | previous | 19 | `7a5ec2cddc141194a61445ae2b1569c41ee8baa7382f433635cfe0c08bd06033` |
+| Cloudflare | release | 22 | `125afbe5b87d4468f6f3db9d9ed1e4c90b01b08a03fdf83cab86eb64128fd68f` |
+| Cloudflare | rollback | 22 | `e83dae7fce5f55192fd299b70c69df4a3c0ad445f1c12472ccfab7e544ffc695` |
 
-The builder refuses a checkout whose committed public frontend differs from the reviewed candidate or lacks either revision in its ancestry. Future releases require updating the reviewed source pin and carrying forward any fingerprinted assets still needed by older documents. Keep the original unversioned paths pinned to the legacy bytes.
+Verify every file with `(cd "$output/github/release" && shasum -a 256 -c ../release.sha256)` and likewise for the other directories. The GitHub workflow validates the selected manifest and every file before uploading. Cloudflare Direct Upload requires the corresponding reviewed ZIP containing only the manifest's public files at its root.
 
-Each directory contains four entry pages, seven byte-identical legacy JS/CSS aliases and the same ten fingerprinted JS/CSS files from both generations. HTML links are relative and resolve under `/Travel-Log/`. Release HTML uses the reviewed KayWise build. Rollback HTML restores the legacy Travel Log UI and references its own fingerprints. Both packages serve all fingerprints, so a browser using either generation of HTML can still load its assets after a switch.
+Package Cloudflare with the established deterministic ZIP procedure (use new destination paths):
 
-The wrapper removes the Cloudflare-specific `_headers` file from these artifacts. GitHub Pages controls HTTP cache headers. The distinct URLs and fixed legacy aliases provide compatibility when documents and assets are cached independently. The workflow checks the SHA-256 of each sorted file manifest and checks every selected file against that manifest before the directory is handed to the Pages artifact action.
+```sh
+for mode in release rollback; do
+  (
+    cd "$output/cloudflare/$mode"
+    find . -type f -exec chmod 0600 {} +
+    TZ=UTC find . -type f -exec touch -t 200001010000 {} +
+    LC_ALL=C find . -type f | LC_ALL=C sort | TZ=UTC zip -X -0 "$output/cloudflare/$mode-reviewed.zip" -@
+  )
+done
+```
 
-| Mode | Files | SHA-256 of file manifest |
-|---|---:|---|
-| `release` | 21 | `24c13f7c2a362e692f1be38fc369831f1b0f09ceec6aba8ceac651e8653f8b31` |
-| `rollback` | 21 | `870c612a97aedc1b2fa448fdea92431f2ea89df32a72fd5c954367769dbc91ef` |
-
-The manifest checksums cover the published tree by path and file content. GitHub's transport archive can add its own metadata.
+| Cloudflare ZIP | SHA-256 |
+|---|---|
+| Release | `50d51fc917b079d721de704a57a9bd524c3e81f7ad938b05a2a6f895bc1cc809` |
+| Rollback | `3cb290bfce569608f183bff313edd3b225af095049fe4ddc1ee57792b3d3c53c` |
 
 ## Local verification
 
-Run the desktop and mobile browsers against the isolated loopback Pages fixture:
-
 ```sh
-npm ci
+npm test
 npm run test:browser -- tests/browser/github-pages-release.spec.cjs
+npm run test:browser
 ```
 
-The test uses the exact legacy and candidate JavaScript/CSS/configuration bytes. It substitutes the external auth SDK with the repository's synthetic session and routes the request to an isolated local provider. With a warmed 600-second cache it exercises the unversioned failure, normal reload into the fingerprinted release, the round-trip editor, report and guide, multiple open tabs, and rollback with both asset generations kept available. The fixture rejects off-loopback traffic.
+**Local preparation PASS.** Artifact integrity and 48 unit/static tests passed. The operator reported all four targeted warm-cache and rollback Chromium tests passed in Mac Terminal against the reviewed candidate `f68741ebd98f152f907307142dcff741e73af2bb` (GitHub Pages and Cloudflare, desktop and mobile). Source publication, required CI and production release acceptance remain gated.
 
-## Activation and merge order
+The local tests use real pinned source bytes, loopback-only fixtures and synthetic authenticated accounts. Validate desktop and mobile, old open tabs, cached legacy assets, the new privacy acknowledgement, ordinary reloads, unsaved round-trip routes, reports and rollback.
 
-This workflow is manual-only. Pull requests and ordinary pushes run App checks. They cannot invoke the Pages deployment workflow. Its build is guarded to the canonical repository and `main`, checks that the Pages source is already GitHub Actions, and requires an exact reviewed manifest checksum. The deployment job uses the existing `github-pages` environment. [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+## Coordinated publication and recovery
 
-1. Obtain explicit approval for the Pages source switch, stack merges and manual legacy release. Record the current legacy deployment ID, source and public responses. Confirm there is no queued branch-based publish.
-2. In **Santana-Co/Travel-Log → Settings → Pages → Build and deployment → Source**, select **GitHub Actions**. Skip the suggested workflow templates because this PR supplies the workflow. Check that `gh api repos/Santana-Co/Travel-Log/pages --jq .build_type` reports `workflow` and the previous public site remains available. If the switch changes availability, stop while `main` still contains the legacy revision and assess restoring the original setting.
-3. With Actions source confirmed, merge PR #27 into `main` retaining its approved commit in history. Retarget the stacked pipeline PR to `main` and verify its pipeline-only diff and checks before merging. A merge while the old branch publishing source is active can publish mixed-cache-prone assets, so confirm the source before both merges.
-4. From **Actions → Publish reviewed GitHub Pages artifact → Run workflow**, select `main`, `release` and the reviewed release manifest SHA-256 above. Wait for the `github-pages` deployment to succeed. Record the deployment ID and verify public and authenticated checks, including an ordinary reload of a previously opened browser tab, fingerprinted assets and legacy aliases under `/Travel-Log/`. Use an unsaved route. KayWise Cloudflare Pages is a separate release.
+1. Obtain approval for publishing the topic branch and merging the reviewed PR. Confirm GitHub Pages still uses Actions and the Cloudflare project remains Direct Upload. Verify required CI, the exact manifest hashes and both active production deployment IDs.
+2. Obtain separate release and rollback approval. Stage the exact Cloudflare ZIP in an isolated preview, verify public files, headers and both notice URLs. Publish to Cloudflare and dispatch the manual workflow from `main` using `release` and the GitHub release manifest. Keep the interval between hosts short because different app versions request different acknowledgements against the shared profile.
+3. Verify both custom domains and GitHub Pages with ordinary reloads, exact notice links, synthetic or explicitly authorized authenticated consent and unsaved routing. Verify legacy URLs and retained fingerprints. Do not activate SMTP until all acceptance gates pass.
+4. If either host regresses, halt SMTP activation and return both hosts to the prior KayWise notice using the approved rollback artifacts. The rollback includes both new and previous fingerprinted notices and assets. For Cloudflare, upload the rollback bridge if necessary to preserve candidate URLs. For GitHub, dispatch `rollback` with the reviewed rollback manifest. Verify current and old open tabs and the appropriate notice review.
 
-## Roll back the legacy site
+## Historical first-cutover evidence
 
-If the approved new Pages release regresses, stop. Under the approved rollback scope, manually run the same workflow using `main`, mode `rollback`, and the rollback manifest SHA-256 above. Verify the legacy Travel Log UI and the exact alias and fingerprint contents on the public site. Confirm that an already-open KayWise document can still load its assets. Preserve both generations for subsequent releases.
-
-Once the rebrand is on `main`, keep GitHub Actions as the Pages source during recovery. Choosing branch publication on the rebranded `main` would serve the unversioned candidate again. If Actions deployment or rollback requires an additional settings or repository change, confirm its authorization before proceeding.
+The first release corrected mixed HTML/JavaScript cache behavior. Legacy GitHub Pages deployment `7489986142` used revision `1408f8f6b1ab817e8c4ab3945578ff3b2f65399c`; original Cloudflare aliases were from `d75e7387d5a0c0fc3aaa92f6f88219f319d3f2d4`. The historical first-cutover release and rollback manifests are `24c13f7c2a362e692f1be38fc369831f1b0f09ceec6aba8ceac651e8653f8b31` and `870c612a97aedc1b2fa448fdea92431f2ea89df32a72fd5c954367769dbc91ef`. The current wrapper deliberately targets the next privacy release and rollback to the previous KayWise UI.

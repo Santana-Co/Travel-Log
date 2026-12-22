@@ -63,3 +63,49 @@ test("a changed asset gets a new URL and an older release can retain it for roll
   fs.writeFileSync(path.join(sourceDir, "report.html"), '<script type="module" src="report.js"></script>');
   assert.throws(() => buildRelease({ sourceDir, legacyDir: root, outputDir: path.join(temp, "module") }), /Unsupported local/);
 });
+
+// Exercise the pinned, public deployment trees without a browser or live service.
+for (const platform of ["github", "cloudflare"]) {
+  test(`${platform} privacy release and rollback retain exact notice and asset bytes`, (t) => {
+    const { execFileSync } = require("node:child_process");
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), "kaywise-privacy-release-test-"));
+    t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+    const output = path.join(temp, "pages");
+    const args = [path.join(root, "scripts/build-github-pages.sh"), output];
+    if (platform === "cloudflare") args.push("--cloudflare");
+    execFileSync("bash", args, { cwd: root });
+    const previous = path.join(output, "previous");
+    const release = path.join(output, "release");
+    const rollback = path.join(output, "rollback");
+    const noticeName = (dir) => {
+      const name = `privacy.${createHash("sha256").update(fs.readFileSync(path.join(dir, "privacy.html"))).digest("hex")}.html`;
+      const links = [...read(dir, "index.html").matchAll(/href="(privacy[^\"]*\.html)"/g)].map(match => match[1]);
+      assert.ok(links.length > 0);
+      assert.ok(links.every(link => link === name));
+      assert.equal(read(dir, name), read(dir, "privacy.html"));
+      return name;
+    };
+    const releaseNotice = noticeName(release);
+    const rollbackNotice = noticeName(rollback);
+    assert.notEqual(releaseNotice, rollbackNotice);
+    assert.match(read(release, releaseNotice), /Resend/);
+    assert.doesNotMatch(read(rollback, rollbackNotice), /Resend/);
+    assert.equal(read(rollback, releaseNotice), read(release, releaseNotice));
+    assert.equal(read(release, rollbackNotice), read(rollback, rollbackNotice));
+    for (const directory of [release, rollback]) {
+      for (const file of staticFiles) assert.equal(read(directory, file), read(previous, file));
+      for (const file of fs.readdirSync(path.join(previous, "assets"))) {
+        assert.equal(read(directory, `assets/${file}`), read(previous, `assets/${file}`));
+      }
+      for (const file of fs.readdirSync(path.join(release, "assets"))) {
+        assert.equal(read(directory, `assets/${file}`), read(release, `assets/${file}`));
+      }
+      if (platform === "cloudflare") {
+        const headers = read(directory, "_headers");
+        for (const name of [releaseNotice, rollbackNotice]) {
+          assert.ok(headers.includes(`/${name}\n  Cache-Control: public, max-age=31536000, immutable`));
+        }
+      } else assert.equal(fs.existsSync(path.join(directory, "_headers")), false);
+    }
+  });
+}
