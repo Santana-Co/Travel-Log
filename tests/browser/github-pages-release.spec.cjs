@@ -8,10 +8,11 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "../..");
 const basePath = "/Travel-Log/";
 const legacyRevision = "1408f8f6b1ab817e8c4ab3945578ff3b2f65399c";
+const previousRevision = "78fad7a5affa1677b3fe02fea689daae5eeed0de";
 const legacyAssets = ["app.js", "config.js", "logic.js", "report.js", "theme.js", "styles.css", "report.css"];
 const pages = ["index.html", "ato-guide.html", "privacy.html", "report.html"];
 const mimeTypes = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
-const fixture = `window.__fixturePrivacyVersion = "2026-08-20-ato-logbook";\n` + fs.readFileSync(path.join(__dirname, "supabase-fixture.js"), "utf8") + `
+const fixture = `window.__fixturePrivacyVersion = "2026-08-20-ato-logbook"; window.__fixturePersistPrivacy = true;\n` + fs.readFileSync(path.join(__dirname, "supabase-fixture.js"), "utf8") + `
   const originalFetch = window.fetch.bind(window);
   window.fetch = (url, options) => {
     const target = new URL(url, location.href);
@@ -19,14 +20,14 @@ const fixture = `window.__fixturePrivacyVersion = "2026-08-20-ato-logbook";\n` +
     if (target.origin !== routing.origin) return originalFetch(url, options);
     return originalFetch(new URL(
       target.pathname === routing.pathname ? "fixture-route" : "fixture-suggestions",
-      new URL("/Travel-Log/", location.origin)
+      new URL(location.pathname.startsWith("/Travel-Log/") ? "/Travel-Log/" : "/", location.origin)
     ), options);
   };
 `;
 
 test.use({ serviceWorkers: "block", proxy: { server: "http://127.0.0.1:1", bypass: "127.0.0.1" } });
 
-let temp, server, home, release, rollback, active;
+let temp, server, home, previous, release, rollback, cloudflare, active;
 const legacy = new Map();
 const rawRelease = new Map();
 const requested = [];
@@ -35,16 +36,19 @@ test.beforeAll(async () => {
   temp = fs.mkdtempSync(path.join(os.tmpdir(), "legacy-pages-release-"));
   const output = path.join(temp, "build");
   execFileSync("bash", [path.join(root, "scripts/build-github-pages.sh"), output], { cwd: root });
+  previous = path.join(output, "previous");
   release = path.join(output, "release");
+  cloudflare = path.join(temp, "cloudflare");
+  execFileSync("bash", [path.join(root, "scripts/build-github-pages.sh"), cloudflare, "--cloudflare"], { cwd: root });
   rollback = path.join(output, "rollback");
   for (const file of [...pages, ...legacyAssets]) {
     legacy.set(file, execFileSync("git", ["show", `${legacyRevision}:${file}`], { cwd: root }));
-    rawRelease.set(file, execFileSync("git", ["show", `HEAD:${file}`], { cwd: root }));
+    rawRelease.set(file, execFileSync("git", ["show", `${previousRevision}:${file}`], { cwd: root }));
   }
   server = http.createServer((req, res) => {
     const url = new URL(req.url, home);
-    if (!url.pathname.startsWith(basePath)) return res.writeHead(404).end();
-    const file = url.pathname.slice(basePath.length) || "index.html";
+    const prefix = url.pathname.startsWith(basePath) ? basePath : "/";
+    const file = url.pathname.slice(prefix.length) || "index.html";
     if (file === "fixture.js" || file === "fixture-route" || file === "fixture-suggestions") {
       res.writeHead(200, {
         "Content-Type": file === "fixture.js" ? "text/javascript" : "application/json",
@@ -106,14 +110,65 @@ async function unsavedRoute(page, expectedTotal) {
   await dialog.getByRole("button", { name: "Cancel" }).click();
 }
 
-async function reportWorks(page) {
+async function reportWorks(page, site = home) {
   const popup = page.waitForEvent("popup");
   await page.getByRole("button", { name: "Print / Save PDF" }).click();
   const report = await popup;
-  await expect(report).toHaveURL(new URL("report.html", home).href);
+  await expect(report).toHaveURL(new URL("report.html", site).href);
   await expect(report.locator("#report-distance")).toHaveText("25 km");
   await expect(report.locator("script[src^='assets/report.']")).toHaveCount(1);
   await report.close();
+}
+
+async function acceptNotice(page, version, includesResend) {
+  const dialog = page.getByRole("dialog", { name: "Please review our pilot notice" });
+  await expect(dialog).toBeVisible();
+  expect(await page.evaluate(() => window.__travelLogFixture.reads.trips || 0)).toBe(0);
+  const link = dialog.getByRole("link", { name: "Read the Privacy & Security Notice" });
+  await expect(link).toHaveAttribute("href", /^privacy\.[a-f0-9]{64}\.html$/);
+  const opened = page.waitForEvent("popup");
+  await link.click();
+  const notice = await opened;
+  if (includesResend) await expect(notice.locator("body")).toContainText("Resend");
+  else await expect(notice.locator("body")).not.toContainText("Resend");
+  const url = notice.url();
+  await notice.close();
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "Accept and continue" }).click();
+  await ready(page, "KayWise");
+  expect(await page.evaluate(() => window.__travelLogFixture.acceptedPrivacyVersion)).toBe(version);
+  return url;
+}
+
+async function privacyTransition(page, context, site, prior, candidate, recovery, viewport) {
+  active = prior;
+  const previousTab = await context.newPage();
+  await previousTab.setViewportSize(viewport);
+  await previousTab.goto(new URL("index.html", site).href);
+  await previousTab.reload();
+  await ready(previousTab, "KayWise");
+  // Populate the ordinary, unversioned privacy-page cache before the release.
+  await page.goto(new URL("privacy.html", site).href);
+  await expect(page.locator("body")).not.toContainText("Resend");
+  await page.goBack();
+  await ready(page, "KayWise");
+  active = candidate;
+  await page.reload();
+  const candidateNotice = await acceptNotice(page, "2026-12-22-resend", true);
+  await page.reload();
+  await ready(page, "KayWise");
+  await unsavedRoute(page, "79.4 km");
+  await reportWorks(page, site);
+  await unsavedRoute(previousTab, "79.4 km");
+  active = recovery;
+  await unsavedRoute(page, "79.4 km");
+  await reportWorks(page, site);
+  await previousTab.reload();
+  await acceptNotice(previousTab, "2026-08-20-ato-logbook", false);
+  await unsavedRoute(previousTab, "79.4 km");
+  const retained = await context.request.get(candidateNotice);
+  expect(await retained.text()).toContain("Resend");
+  await reportWorks(previousTab, site);
 }
 
 for (const [device, viewport] of [
@@ -157,7 +212,7 @@ for (const [device, viewport] of [
     await unsavedRoute(page, "—");
     expect(requested.some(r => r.active === rawRelease && r.file === "app.js")).toBe(false);
 
-    active = release;
+    active = previous;
     await page.reload();
     await ready(page, "KayWise");
     await expect(page.locator("link[href^='assets/styles.']")).toHaveCount(1);
@@ -171,20 +226,8 @@ for (const [device, viewport] of [
     await ready(page, "KayWise");
     await reportWorks(page);
 
-    const newTab = await context.newPage();
-    await newTab.setViewportSize(viewport);
-    await newTab.goto(new URL("index.html", home).href);
-    await ready(newTab, "KayWise");
-    active = rollback;
+    await privacyTransition(page, context, home, previous, release, rollback, viewport);
     await unsavedRoute(oldTab, "absent");
-    await unsavedRoute(newTab, "79.4 km");
-    await reportWorks(newTab);
-
-    await page.reload();
-    await ready(page, "Travel Log");
-    await expect(page.locator("script[src^='assets/app.']")).toHaveCount(1);
-    await unsavedRoute(page, "absent");
-    await reportWorks(page);
     for (const directory of [release, rollback]) {
       active = directory;
       for (const file of legacyAssets) {
@@ -196,6 +239,35 @@ for (const [device, viewport] of [
         expect(await response.body()).toEqual(fs.readFileSync(path.join(release, "assets", file)));
       }
     }
+    expect(failures).toEqual([]);
+  });
+}
+
+for (const [device, viewport] of [
+  ["desktop", { width: 1366, height: 1000 }],
+  ["mobile", { width: 390, height: 844 }],
+]) {
+  test(`Cloudflare privacy notice release and rollback at the domain root on ${device}`, async ({ page, context }) => {
+    const site = new URL("/", home).href;
+    const failures = [];
+    context.on("request", request => {
+      if (!request.url().startsWith(site)) failures.push("Unexpected external request");
+    });
+    context.on("response", response => {
+      if (!response.ok()) failures.push(`${response.status()} ${new URL(response.url()).pathname}`);
+    });
+    const observe = tab => {
+      tab.on("pageerror", err => failures.push(err.message));
+      tab.on("console", message => { if (message.type() === "error") failures.push(message.text()); });
+    };
+    observe(page);
+    context.on("page", observe);
+    const prior = path.join(cloudflare, "previous");
+    active = prior;
+    await page.setViewportSize(viewport);
+    await page.goto(site);
+    await ready(page, "KayWise");
+    await privacyTransition(page, context, site, prior, path.join(cloudflare, "release"), path.join(cloudflare, "rollback"), viewport);
     expect(failures).toEqual([]);
   });
 }

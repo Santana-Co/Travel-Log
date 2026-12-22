@@ -2,6 +2,16 @@
 
 Prepared 10 November 2026. The release candidate changes the app name and download filenames. The operator owns `kaywise.site`. Production accounts, trip IDs, schema 6, Auth handlers and data formats use the existing backend. Task #17 external email verification is paused. All service changes below require separate approval.
 
+## Transactional email — privacy notice release preparation (22 December 2026 AEST)
+
+Resend account and send-only domain `auth.kaywise.com.au` are prepared and verified (Tokyo sending, receiving and tracking disabled). The three approved provider-issued DNS records were added and verified against both authoritative nameservers, with existing apex, www and DMARC preserved. SMTP remains inactive. The reviewed notice identifies Resend, delivery and authentication-link data, international processing and retention. The application requires a fresh acknowledgement of `2026-12-22-resend` before loading trips.
+
+The coordinated release and rollback build uses exact previous deployment inputs for both hosts and fingerprints the rendered notice so a cached previous notice cannot satisfy the new version's link. Prior and candidate assets are retained in both packages. See [the release runbook](GITHUB_PAGES_RELEASE.md) for reproducible commands, complete manifest hashes and recovery. Cloudflare ZIP SHA-256 values: release `50d51fc917b079d721de704a57a9bd524c3e81f7ad938b05a2a6f895bc1cc809`, rollback `3cb290bfce569608f183bff313edd3b225af095049fe4ddc1ee57792b3d3c53c`.
+
+Local verification: 48 unit/static tests passed, including both host-specific release/rollback artifact tests. All six file manifests and both Cloudflare ZIPs reproduced byte-for-byte; ZIP entries matched their manifests. The expanded warm-cache browser suite is pending because the local loopback server could not bind and the permission review timed out twice. The prior notice-only changes passed 23 browser tests before the release pipeline update.
+
+Next: complete local browser verification and obtain separate approval for source publication, isolated preview, coordinated production deployment and rollback. Keep production SMTP disabled until both hosts pass acceptance. SMTP proposal: `KayWise <no-reply@auth.kaywise.com.au>`, `smtp.resend.com:465` (implicit TLS), username `resend`, and a domain-scoped sending-only Resend key entered privately. Preserve Auth confirmation, current Site URL and all redirect entries; check the SMTP email rate limit before activation. The credential, SMTP activation and controlled signup/recovery verification remain separately gated.
+
 ## Task #23 — COMPLETE (21 December 2026 AEST)
 
 The Australian apex is Active / SSL enabled on the existing `kaywise` Pages project, deployment `d6872437-29c9-4d5c-a01c-d035dec8aba3`. Registry delegation, public HTTPS, all 18 entry points/assets, retained cache policy and startup/console checks passed. The approved apex CNAME is proxied to `kaywise.pages.dev`; www remains DNS-only parking and DMARC is intact. Both prior application origins remain available. No DNSSEC DS was introduced.

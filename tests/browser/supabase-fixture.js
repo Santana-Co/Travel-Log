@@ -7,7 +7,7 @@
   const profile = {
     id: user.id,
     full_name: "Browser Test User",
-    privacy_version: new URLSearchParams(location.search).get("privacy") || window.__fixturePrivacyVersion || "2026-12-22-resend",
+    privacy_version: new URLSearchParams(location.search).get("privacy") || (window.__fixturePersistPrivacy && localStorage.getItem("kaywise-fixture-privacy-version")) || window.__fixturePrivacyVersion || "2026-12-22-resend",
     privacy_accepted_at: "2026-01-01T00:00:00.000Z",
     appearance_theme: "system",
     recording_mode: new URLSearchParams(location.search).get("mode") || "general",
@@ -152,6 +152,7 @@
         profile.privacy_version = args.notice_version;
         profile.privacy_accepted_at = new Date().toISOString();
         state.acceptedPrivacyVersion = args.notice_version;
+        if (window.__fixturePersistPrivacy) localStorage.setItem("kaywise-fixture-privacy-version", args.notice_version);
         return { data: null, error: null };
       }
       if (name !== "get_app_schema_version") throw new Error(`Unexpected RPC: ${name}`);
