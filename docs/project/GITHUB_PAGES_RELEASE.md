@@ -57,6 +57,8 @@ npm run test:browser -- tests/browser/github-pages-release.spec.cjs
 npm run test:browser
 ```
 
+**Local preparation PASS.** Artifact integrity and 48 unit/static tests passed. The operator reported all four targeted warm-cache and rollback Chromium tests passed in Mac Terminal against the reviewed candidate `f68741ebd98f152f907307142dcff741e73af2bb` (GitHub Pages and Cloudflare, desktop and mobile). Source publication, required CI and production release acceptance remain gated.
+
 The local tests use real pinned source bytes, loopback-only fixtures and synthetic authenticated accounts. Validate desktop and mobile, old open tabs, cached legacy assets, the new privacy acknowledgement, ordinary reloads, unsaved round-trip routes, reports and rollback.
 
 ## Coordinated publication and recovery
